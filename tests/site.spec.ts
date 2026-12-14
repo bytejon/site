@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-for (const path of ['', 'articles/', 'about/', 'projects/']) {
+for (const path of ['', 'articles/', 'hire/', 'about/', 'projects/']) {
   test(`page ${path || 'home'} is navigable and fits the viewport`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));

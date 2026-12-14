@@ -2,18 +2,26 @@
 import { IconBrandGithub, IconBrandYoutube, IconBrandX, IconBrandDiscord } from '@tabler/icons-astro';
 import RobloxIcon from '../components/RobloxIcon.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { href as siteHref } from '../lib/site';
 const accounts = [
   { label: 'GitHub', handle: 'bytejon', href: 'https://github.com/bytejon', icon: IconBrandGithub },
   { label: 'YouTube', handle: '@jonbyte', href: 'https://www.youtube.com/@jonbyte', icon: IconBrandYoutube },
   { label: 'YouTube', handle: '@bytejon', href: 'https://www.youtube.com/@bytejon', icon: IconBrandYoutube },
+  { label: 'YouTube', handle: '@blocmesh', href: 'https://www.youtube.com/@blocmesh', icon: IconBrandYoutube },
   { label: 'X', handle: '@bytejon', href: 'https://x.com/bytejon', icon: IconBrandX },
   { label: 'Roblox', handle: '@jonbyte', href: 'https://www.roblox.com/users/45851993/profile', icon: RobloxIcon },
   { label: 'Discord', handle: '@jonbyte', href: undefined, icon: IconBrandDiscord },
 ];
 ---
-<SiteLayout title="About">
+<SiteLayout title="About" description="Jon is a Roblox developer who builds games and systems in Luau, and the tools to make them.">
   <article class="about-page">
     <h1 class="page-label">About</h1>
+    <section class="bio" aria-label="About me">
+      <p>I'm Jon, a Roblox developer. I build games in Luau, mostly fast round-based and co-op ones, and the systems behind them: rounds, movement, economies, progression and the data that saves it all.</p>
+      <p>I also build my own tooling and reusable game systems, so each new game starts from tested code instead of a blank place.</p>
+      <p>I write about what I learn in <a href={siteHref('articles/')}>Articles</a>, and I'm starting <a href="https://www.youtube.com/@blocmesh" target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">blocmesh</a>, a YouTube channel for short Roblox code videos. If you need something built, <a href={siteHref('hire/')}>hire me</a>.</p>
+    </section>
+    <h2 class="accounts-heading">Accounts</h2>
     <ul class="accounts">
       {accounts.map(({ label, handle, href, icon: Icon }) => <li>
         {href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab" aria-label={`${label}: ${handle}`}><Icon size={22} stroke={1.6} aria-hidden="true" /><span>{label}</span><span class="handle">{handle}</span></a>
@@ -23,6 +31,8 @@ const accounts = [
   </article>
 </SiteLayout>
 <style>
+  .bio p { margin: 0 0 var(--space-4); line-height: 1.7; font-size: 1.02rem; }
+  .accounts-heading { margin: 40px 0 var(--space-3); font-size: 1.2rem; }
   .accounts { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
   .accounts li { border-bottom: 1px solid var(--line); }
   .accounts a, .accounts div { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: var(--space-4); padding: var(--space-5) var(--space-4); color: var(--ink); text-decoration: none; }

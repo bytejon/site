@@ -5,7 +5,7 @@ import ThemeProvider from '@astrojs/starlight/components/ThemeProvider.astro';
 import { href } from '../lib/site';
 import '../styles/site.css';
 interface Props { title: string; description?: string; wide?: boolean; draft?: boolean }
-const { title, wide = false, draft = false, description = 'Articles, tutorials, and open-source projects by Jon.' } = Astro.props;
+const { title, wide = false, draft = false, description = 'Jon is a Roblox developer. Articles and tutorials on Luau and Roblox, plus scripting work.' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>

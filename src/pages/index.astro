@@ -1,7 +1,7 @@
 ---
 import Arrow from '../components/Arrow.astro';
 import EntryRow from '../components/EntryRow.astro';
-import { IconPencil, IconCode, IconUser } from '@tabler/icons-astro';
+import { IconPencil, IconBriefcase, IconUser } from '@tabler/icons-astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { href, posts } from '../lib/site';
 const latest = (await posts()).slice(0, 3);
@@ -10,9 +10,9 @@ const latest = (await posts()).slice(0, 3);
   <h1 class="page-label">Jon</h1>
   <section aria-labelledby="explore"><h2 id="explore">Explore</h2>
     <ul class="section-list">
-      <li><a class="section-row" href={href('articles/')}><strong><IconPencil size={20} stroke={1.6} aria-hidden="true" focusable="false" />Articles</strong><p>Articles and tutorials about interests, work, and ideas.</p><Arrow /></a></li>
-      <li><a class="section-row" href={href('projects/')}><strong><IconCode size={20} stroke={1.6} aria-hidden="true" focusable="false" />Projects</strong><p>Open-source code and its documentation.</p><Arrow /></a></li>
-      <li><a class="section-row" href={href('about/')}><strong><IconUser size={20} stroke={1.6} aria-hidden="true" focusable="false" />About</strong><p>Accounts and profiles.</p><Arrow /></a></li>
+      <li><a class="section-row" href={href('articles/')}><strong><IconPencil size={20} stroke={1.6} aria-hidden="true" focusable="false" />Articles</strong><p>Articles and tutorials on Luau and Roblox development.</p><Arrow /></a></li>
+      <li><a class="section-row" href={href('hire/')}><strong><IconBriefcase size={20} stroke={1.6} aria-hidden="true" focusable="false" />Hire me</strong><p>Roblox scripting work: what I take on and how to reach me.</p><Arrow /></a></li>
+      <li><a class="section-row" href={href('about/')}><strong><IconUser size={20} stroke={1.6} aria-hidden="true" focusable="false" />About</strong><p>Who I am, plus accounts and profiles.</p><Arrow /></a></li>
     </ul>
   </section>
   <section aria-labelledby="recent"><div class="section-heading"><h2 id="recent">Recent articles</h2><a href={href('articles/')}>All articles <Arrow /></a></div>

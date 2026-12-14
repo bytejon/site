@@ -1,6 +1,6 @@
 # Jon's website
 
-Astro + Starlight, deployed at https://jonbyte.com/ from the private `bytejon/site` repository. The website is public.
+Astro + Starlight, deployed at https://jonbyte.com/ from the public `bytejon/site` repository.
 
 ## Run and verify
 
@@ -30,6 +30,17 @@ Your writing starts here.
 Use `tags` for everything, for example `[article, luau]` or `[tutorial, tools]`; no separate type is required. article and tutorial display first when present. Tags are trimmed, lowercased, and deduplicated. Existing `type: article` or `type: tutorial` is accepted and normalized into the same tags array. Optional subpages depend on `parent` and `order`, independently of tags.
 
 A quiet Filters button reveals multi-select tag chips. Entries match any selected tag. Active tags can be removed individually; All tags and Clear all clear the selection. Links use repeated parameters such as `?tag=luau&tag=math`. Older `type`/`topic` URL values are accepted as tags with the same match-any semantics; changing filters writes the unified URL. Reload and browser Back/Forward preserve selection. Roots require a date and sort newest first; dates display in UTC. Set `draft: false` to publish; omitted draft defaults to true. RSS includes published roots only. Level-two and level-three headings automatically create an on-this-page outline; the older `toc` field remains accepted.
+
+### Adapted articles
+
+An article first posted elsewhere can credit the original with `adaptedFrom`. The article page shows "Adapted from my post … on the Roblox DevForum, date." under the date. `site` defaults to Roblox DevForum, the URL must be HTTPS, and `date` is optional. Chapters inherit the root's credit.
+
+```md
+adaptedFrom:
+  title: Original post title
+  url: https://devforum.roblox.com/t/...
+  date: 2026-11-11
+```
 
 ### Updated dates and related articles
 
@@ -99,7 +110,7 @@ overview:
 
 ## Navigation and appearance
 
-Navigation is Articles, Projects, About. Home/About are editable in `src/pages/`. About contains the six requested accounts; Discord is text. The supplied transparent vector logo is in `public/logo.svg` and `public/favicon.svg`.
+Navigation is Articles, Hire me, About. Projects is left out of the navigation and the home page for now, but `/projects/` and its documentation tooling still build. Home, Hire me and About are editable in `src/pages/`. About has a short bio above the account links; Discord is text. Hire me lists the kinds of work Jon takes on and how to reach him. The supplied transparent vector logo is in `public/logo.svg` and `public/favicon.svg`.
 
 Theme uses the shared `ChoicePicker.astro` popover with selected checkmarks, arrow-key navigation, visible focus, Escape, Tab, and outside-click dismissal. Theme remains icon-only with Auto, Dark, Light in that order. Auto follows the OS by default; explicit preferences persist across all layouts/reloads via `starlight-theme`. The provider runs before CSS. Shared tokens supply warm light, subtle cool dark, and blue accents. Mobile menus support keyboard and Escape. Headers use one fixed, centered 896px maximum width and consistent responsive gutters on every page. The Projects landing page uses the same layout as Articles and About, rendering the existing `src/content/docs/projects/index.md`; project entries link into nested Starlight documentation. Chapter/project content keeps its wider grids. Header height, background, typography, border, navigation and theme positions are shared; global icon search sits immediately left of theme and retains its keyboard shortcut. Semibold navigation uses a blue active rectangle with white text and visible focus. Hover transitions respect reduced motion. Shared 4/8/12/16/20/24px spacing tokens set component interiors; controls and sidebar links have at least 44px hit areas. Lists and profile rows have 16px horizontal padding, filters 12px, and callouts/code 16px vertical and 20px horizontal padding.
 

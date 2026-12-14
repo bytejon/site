@@ -25,7 +25,7 @@ export default defineConfig({
       pagefind: false,
       title: 'Jon',
       favicon: '/favicon.svg',
-      description: 'Articles, tutorials, and open-source projects by Jon.',
+      description: 'Jon is a Roblox developer. Articles and tutorials on Luau and Roblox, plus scripting work.',
       expressiveCode: false,
       customCss: ['./src/styles/site.css'],
       components: {

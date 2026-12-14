@@ -1,0 +1,127 @@
+---
+title: Be careful with PostSimulation under Server Authority
+navTitle: PostSimulation and Server Authority
+description: Under Server Authority, PostSimulation fires once for every replayed step during a rollback. Measurements, what breaks, and when to use Heartbeat, PreRender or BindToSimulation instead.
+date: 2026-11-11
+tags: [tutorial, roblox, luau, server-authority, runservice, performance]
+draft: false
+toc: true
+adaptedFrom:
+  title: Be careful with PostSimulation if you're using Server Authority
+  url: https://devforum.roblox.com/t/be-careful-with-postsimulation-if-you-re-using-server-authority/4987003
+  date: 2026-11-11
+---
+
+import Note from '../../components/Note.astro';
+
+`PostSimulation` is often treated as the newer replacement for `Heartbeat`, so it's tempting to use it for anything that should run every frame: animation, UI motion, springs, polling loops. Without client prediction that mostly works. Under Server Authority it causes problems.
+
+When the client gets corrected and resimulates, `PostSimulation` fires once for every replayed step, and all of those calls happen inside the same frame. `Heartbeat` and `PreRender` still fire once. If you want something to run once per frame, use one of those, depending on where in the frame the work needs to happen.
+
+## "PostSimulation is the new Heartbeat"
+
+This idea has been around since the new RunService events came out, and it shows up in a lot of helpful answers. Most of them were written before Server Authority existed, and at the time they were a reasonable way to explain the new events. For a sense of how common it is:
+
+- [February 2021](https://devforum.roblox.com/t/1064686/3), four years before Server Authority, a reply called `PostSimulation` the new `Heartbeat`.
+- [October 2024](https://devforum.roblox.com/t/3174953/4), a reply described it as meant to replace `Heartbeat`.
+- [March 2025](https://devforum.roblox.com/t/3521729/4), a docs request suggested the `Heartbeat` page should mostly just point to `PostSimulation`.
+- [November 2025](https://devforum.roblox.com/t/4046296/2), with Server Authority only in Early Access, an answer treated the two as equivalent in scheduling.
+
+For reference, Server Authority went into [Early Access](https://devforum.roblox.com/t/early-access-server-authority/3983188) on 7 October 2025, a [Studio Beta](https://devforum.roblox.com/t/studio-beta-build-fair-responsive-games-with-server-authority/4139157) on 9 December 2025, a [Client Beta](https://devforum.roblox.com/t/client-beta-publish-test-your-server-authoritative-experiences/4606949) on 30 April 2026, and [Full Release](https://devforum.roblox.com/t/full-release-ship-fair-and-competitive-games-with-server-authority/4727993) on 9 July 2026.
+
+### Was it ever true?
+
+Only roughly. In October 2024, the Roblox staff member who had just updated the RunService docs [replied in that same thread](https://devforum.roblox.com/t/3174953/7) that it's more nuanced and the two aren't a one-to-one replacement.
+
+The current RunService docs agree. `RenderStepped` and `Stepped` both carry a migration note saying they've been superseded by `PreRender` and `PreSimulation`. `Heartbeat` has no such note, and its entry still describes it as the event where most scripts run.
+
+The two do run at about the same point in the frame, and for most code you couldn't tell them apart, which is why the shorthand stuck. There have always been differences, though:
+
+- `PostSimulation` passes `deltaTimeSim`: the time the frame stepped the physics simulation, not accounting for physics throttling. It can deviate from the real time between frames.
+- `Heartbeat` passes the real frame `deltaTime`.
+- The actual firing order has been [reported](https://devforum.roblox.com/t/the-documentation-about-the-ordering-of-runservice-events-is-incorrect/3579327) as the opposite of what the docs describe.
+
+Those differences were small enough to ignore before. Under Server Authority they aren't, because `PostSimulation` is tied to simulation steps, and the client now replays those steps during rollbacks.
+
+## What the docs say
+
+The [RunService reference](https://create.roblox.com/docs/reference/engine/classes/RunService) says functions bound with `BindToSimulation` are also called when the client resimulates, and that `IsResimulating()` returns true while the engine replays steps after a misprediction. The entries for `PostSimulation`, `PreSimulation`, `Heartbeat` and `PreRender` don't mention resimulation at all, and neither does the [Server Authority guide](https://create.roblox.com/docs/projects/server-authority). Reading the docs, it's easy to conclude that only `BindToSimulation` reruns during a rollback. That isn't the case.
+
+## What I measured
+
+I tested in Studio with Server Authority enabled, measuring on the client with 100 ms of incoming replication lag:
+
+```luau
+settings().Network.IncomingReplicationLag = 0.1
+```
+
+For each event I counted how many times it fired per frame, and how many of those calls had `IsResimulating()` returning true. Then I forced three rollbacks by teleporting the predicted character from the server. Each rollback happened within a single frame, and all three gave the same result:
+
+| Event | Calls in the rollback frame | Resimulating |
+|---|---|---|
+| `PostSimulation` | 14 | 13 |
+| `BindToSimulation` | 7 | 7 |
+| `PreSimulation` | 1 | 0 |
+| `Heartbeat` | 1 | 0 |
+| `PreRender` | 1 | 0 |
+
+On normal frames, `Heartbeat` and `PreRender` each fired once per frame, `PostSimulation` 0.97 times, `PreSimulation` 0.96 times, and `BindToSimulation` about 0.15 times, which depends on the frequency you bind it at.
+
+`BindToSimulation` is documented as part of resimulation and designed with replays in mind. `PostSimulation` isn't, so during a rollback your handler simply runs 13 extra times with nothing to account for it.
+
+## What goes wrong
+
+- **Animation skips.** Tweens, springs or UI animation stepped from `PostSimulation` advance about a dozen steps every time the client is corrected, and you can see the motion jump forward.
+- **CPU spikes.** A processing or networking loop runs around 14 times in the rollback frame, which adds a spike to a frame that is already the most expensive one you have.
+
+Because corrections happen constantly with real latency, the result is a steady stream of small hitches that are easy to mistake for network lag rather than something in your own code.
+
+## Picking an event
+
+For work you want once per frame, the choice is between `Heartbeat` and `PreRender`, and it mostly comes down to where in the frame the work needs to happen. Neither fired during a replay in my testing, and both give you the real frame delta time.
+
+**`PreRender`** (the replacement for `RenderStepped`) fires at the start of the frame, before the physics step, and the engine can't start drawing until your code finishes. The docs suggest it for last-minute visual adjustments like object positions and animations, which is why the camera and a lot of UI animation already live there. It's client-only, and should stay light. Because it runs before physics, you're reading positions from the previous step, and anything you set on a part that physics then simulates can be moved again later in the same frame.
+
+**`Heartbeat`** fires at the end of the frame, after physics. That makes it the right place to read or override the result of physics, such as setting a CFrame that should follow a body after it has moved. It runs on both client and server, so it suits heavier client processing, networking loops and shared code.
+
+If neither ordering concern applies, for example a UI tween that never touches physics, either works, and `Heartbeat` is a fine default. The thing to avoid is reaching for `PostSimulation` by default.
+
+Use **`PostSimulation`** only when you actually want your code to run after every simulation step, replays included. Simulation logic that has to stay in sync with the server belongs in **`BindToSimulation`**, the event designed to be replayed.
+
+## Why an early return on IsResimulating() isn't enough
+
+Adding an early return to a `PostSimulation` handler stops the extra calls:
+
+```luau
+RunService.PostSimulation:Connect(function(deltaTimeSim)
+	if RunService:IsResimulating() then
+		return
+	end
+	-- ...
+end)
+```
+
+It still doesn't give you a reliable once-per-frame callback:
+
+- `PostSimulation` fired 0.97 times per frame, so some frames get no call at all and your animation stalls.
+- You receive simulation delta time instead of real frame time, so timing drifts when physics is throttled.
+- Every handler needs the check. Forget it once, or use a module that connects to `PostSimulation` without it, and you're back to 14 calls in one frame.
+
+`Heartbeat` and `PreRender` avoid all of this without any check.
+
+The same trick on `BindToSimulation` is worse. Presentation would update at the simulation rate instead of the frame rate, which judders on high refresh rate screens. For anything that affects the simulation, skipping replays is actively harmful: a rollback restores predicted instances but not your Luau variables, so skipping the replay leaves your state out of sync with the server and causes even more rollbacks.
+
+`PreSimulation` didn't replay in my test either, but that isn't documented, and it also skips frames and runs before physics.
+
+## Other rollback causes I ran into
+
+- **Server-only attributes on predicted instances.** If the server writes attributes the client can't predict, every change causes a misprediction. Keep that state on an instance the client doesn't predict.
+- **Visual-only motion on predicted parts.** Smoothing or easing applied to predicted parts or attachments comes out slightly differently on client and server and triggers rollbacks. Do that work in `PreRender` and set those instances to `PredictionMode.Off`.
+- **Resting bodies.** A predicted physics body that has come to rest can still creep slightly on the server and roll the client back. Turn prediction off once it settles.
+- **One-sided attribute writes.** Attributes that only one side writes after a step will differ and cause rollbacks. Write them the same way on both sides, or keep them off predicted instances.
+
+To find rollbacks in the first place, `RunService:GetPredictionStatus` and a simple counter on `IsResimulating()` inside `PostSimulation` are the easiest tools.
+
+<Note title="Caveats">
+  These numbers come from Studio with emulated lag rather than a live server, and from three rollbacks, although all three were identical. Which events replay is something I measured, not something the docs state, so it could change with engine updates.
+</Note>

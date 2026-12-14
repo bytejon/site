@@ -84,7 +84,7 @@ test('only the subtle header divider spans the viewport', async ({ page }) => {
 
 test('active navigation uses a contrasting blue rectangle', async ({ page }) => {
   for (const theme of ['light', 'dark']) {
-    for (const section of ['Articles', 'Projects']) {
+    for (const section of ['Articles', 'About']) {
     await page.goto(`${section.toLowerCase()}/`);
     await choose(page, 'Color theme', theme);
     await page.setViewportSize({ width: 1440, height: 1000 });

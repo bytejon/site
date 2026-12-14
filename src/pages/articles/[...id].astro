@@ -11,7 +11,8 @@ import PageOutline from '../../components/PageOutline.astro';
 import ProjectNavList from '../../components/ProjectNavList.astro';
 import type { ProjectNavEntry } from '../../lib/project-navigation';
 import type { Writing } from '../../lib/site';
-import { writingPages, rootOf, chapterTree, href } from '../../lib/site';
+import { writingPages, rootOf, chapterTree, href, formatDate } from '../../lib/site';
+import { IconArrowBackUp } from '@tabler/icons-astro';
 export async function getStaticPaths() {
   const pages = await writingPages();
   return pages.map(post => ({ params: { id: post.id }, props: { post, pages } }));
@@ -28,6 +29,7 @@ const related = relatedEntries(root, pages, import.meta.env.INCLUDE_DEMOS === 't
 const updated = post.data.updated || root.data.updated;
 const date = root.data.date;
 const changed = updated && (!date || updated > date);
+const source = post.data.adaptedFrom || root.data.adaptedFrom;
 const index = chapters.findIndex(item => item.page.id === post.id);
 const previous = chapters[index - 1]?.page;
 const next = chapters[index + 1]?.page;
@@ -54,6 +56,7 @@ const unpublished = ancestry.some(page => page.data.draft);
       <h1>{post.data.title}</h1>
       {root.data.tags.length > 0 && <ul class="tags article-tags" aria-label="Tags">{root.data.tags.map(tag => <li><a href={href(`articles/?tag=${encodeURIComponent(tag)}`)}>{tagLabel(tag)}</a></li>)}</ul>}
       {(date || changed) && <div class="post-meta"><DateMetadata date={date} updated={updated} /></div>}
+      {source && <p class="adapted-from"><IconArrowBackUp size={16} stroke={1.5} aria-hidden="true" /><span>Adapted from my post <a href={source.url} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab"><cite>{source.title}</cite></a> on the {source.site}{source.date && <>, {formatDate(source.date)}</>}.</span></p>}
       {unpublished && <aside class="note" data-pagefind-ignore><strong>Unpublished authoring example</strong><p>This draft demonstrates the site's features. It is not published writing by Jon.</p></aside>}
       <Content />
       {chapters.length > 1 && <ReadingPagination class="chapter-pagination" label="Page navigation" previous={previous && { href: href(`articles/${previous.id}/`), label: previous.data.navTitle || previous.data.title }} next={next && { href: href(`articles/${next.id}/`), label: next.data.navTitle || next.data.title }} />}
@@ -71,6 +74,9 @@ const unpublished = ancestry.some(page => page.data.draft);
   article { grid-column: 1; grid-row: 1; }
   .has-chapters article { grid-column: 2; }
   .prose { width: 100%; min-width: 0; }
+  .adapted-from { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+  .adapted-from svg { flex-shrink: 0; translate: 0 2px; }
+  .adapted-from cite { font-style: normal; }
   .chapter-sidebar { font-size: .9rem; }
   .chapter-sidebar { position: sticky; top: calc(var(--sl-nav-height) + 32px); align-self: start; }
   .pages-toggle { display: none; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--surface); cursor: pointer; }

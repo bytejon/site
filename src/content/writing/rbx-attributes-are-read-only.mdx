@@ -1,0 +1,81 @@
+---
+title: Attributes starting with RBX are read-only
+description: Why SetAttribute fails with "CoreScript permission required" on names like RBX_ReimportId, where those attributes come from, and how to clear attributes safely.
+date: 2026-11-24
+tags: [tutorial, roblox, luau, attributes]
+draft: false
+adaptedFrom:
+  title: '"CoreScript permission required" on SetAttribute: attributes starting with RBX are read-only'
+  url: https://devforum.roblox.com/t/corescript-permission-required-on-setattribute-attributes-starting-with-rbx-are-read-only/5003429
+  date: 2026-11-24
+---
+
+import Note from '../../components/Note.astro';
+
+I had a small utility that clears every attribute on an instance before the instance gets reused. It worked for a while, until a live server started throwing this:
+
+```txt
+Attempt to assign attribute RBX_ReimportId. CoreScript permission required
+```
+
+The stack trace pointed at the `SetAttribute` call inside a plain loop over `GetAttributes()`, run from some reset code:
+
+```luau
+for name in instance:GetAttributes() do
+	instance:SetAttribute(name, nil)
+end
+```
+
+I never set an attribute called `RBX_ReimportId`, so it took a while to work out where it came from.
+
+## Where it comes from
+
+The documentation for [Studio's 3D Importer](https://create.roblox.com/docs/art/modeling/reimport) says a Reimport ID is stored on the imported Model. In practice that is a string attribute named `RBX_ReimportId`, and it survives copy and paste, saving to file, and cloning.
+
+My loop got `RBX_ReimportId` back from `GetAttributes()` along with my own attributes, tried to set it to `nil`, and errored. That is one attribute, but it belongs to a wider rule: any attribute whose name starts with `RBX`.
+
+## RBX attributes
+
+Attribute names starting with `RBX` are reserved for Roblox. The [SetAttribute](https://create.roblox.com/docs/reference/engine/classes/Instance#SetAttribute) reference says these names can only be used by Roblox core scripts. In practice:
+
+- **You can't create them.**
+- **You can't write them anywhere**, and they carry over to cloned instances.
+- **You can read them.** `GetAttribute` returns their values, and `GetAttributes()` lists them alongside your own attributes with nothing to tell them apart until a write fails.
+- **They don't show in the Studio Explorer** or the Properties window.
+- **The prefix is `RBX`, not `RBX_`, and it's case-sensitive.** `RBX1` and `RBXFoo` are rejected; `Rbx_Foo` and `rbxfoo` are allowed.
+
+`RBX_ReimportId` was the one I saw most often, but there are others, such as `RBX_OriginalTechnologyOnFileLoad` and `RBX_LightingTechnologyUnifiedMigration` on `Lighting`, and `RBX_Version` on `StylingService.StudioDesign-4`.
+
+To list them in your own place, run this in the command bar:
+
+```luau
+local results = {}
+for _, instance in game:GetDescendants() do
+	local path = instance:GetFullName()
+	for name in instance:GetAttributes() do
+		if string.sub(name, 1, 3) == "RBX" then
+			results[name] = results[name] or {}
+			table.insert(results[name], path)
+		end
+	end
+end
+print("results:", results)
+```
+
+## The fix
+
+Code that clears arbitrary attributes has to skip the reserved ones:
+
+```luau
+local function clearAttributes(instance: Instance)
+	for name in instance:GetAttributes() do
+		if string.sub(name, 1, 3) ~= "RBX" then
+			instance:SetAttribute(name, nil)
+		end
+	end
+end
+```
+
+<Note title="Why it matters">
+  The rule is documented, but it's easy to miss, and searching for the exact error turned up very little. It's worth knowing because it caused a fatal error on a live server, in code where I didn't expect anything could fail.
+</Note>

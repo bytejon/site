@@ -25,6 +25,13 @@ export const collections = {
       toc: z.boolean().default(false),
       tags: z.array(z.string()).default([]),
       draft: z.boolean().default(true),
+      // Where an adapted article was first published, shown as a credit line under the date.
+      adaptedFrom: z.object({
+        title: z.string(),
+        url: z.url().refine(value => /^https:/.test(value), 'Use an HTTPS source URL'),
+        site: z.string().default('Roblox DevForum'),
+        date: z.coerce.date().optional(),
+      }).optional(),
     }).transform(data => ({ ...data, tags: normalizeTags(data.tags, data.type) })),
   }),
 };
